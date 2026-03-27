@@ -1,5 +1,6 @@
 /* ========================================
    ECS Email Routing Settings Widget
+   Tries multiple SDK initialization paths
    ======================================== */
 
 var APP_NAME = "lennar-post-ops";
@@ -7,6 +8,7 @@ var FORM_NAME = "Email_Routing";
 var REPORT_NAME = "All_Email_Routing";
 var allRules = [];
 var sdkReady = false;
+var creatorAPI = null; // Will hold reference to whichever API works
 
 var reportForms = [
   { value: "Home_COR", label: "Home COR" },
@@ -25,84 +27,121 @@ var reportForms = [
 function setStatus(msg) {
   var el = document.getElementById("sdkStatus");
   if (el) el.textContent = msg;
-  console.log("[ECS Widget]", msg);
+  console.log("[ECS]", msg);
 }
 
-/* ---- INIT ---- */
 document.addEventListener("DOMContentLoaded", function() {
   populateFormDropdown();
 
-  // Log everything we can find about the environment
-  console.log("=== ECS EMAIL ROUTING WIDGET DEBUG ===");
-  console.log("ZOHO defined:", typeof ZOHO !== "undefined");
+  // Full environment dump
+  console.log("========== ECS SDK DEBUG ==========");
+  console.log("Location:", window.location.href);
+  console.log("Parent === self:", window.parent === window);
+  console.log("Top === self:", window.top === window);
+  console.log("typeof ZOHO:", typeof ZOHO);
   if (typeof ZOHO !== "undefined") {
     console.log("ZOHO keys:", Object.keys(ZOHO));
-    console.log("ZOHO.CREATOR defined:", typeof ZOHO.CREATOR !== "undefined");
-    if (ZOHO.CREATOR) {
-      console.log("ZOHO.CREATOR keys:", Object.keys(ZOHO.CREATOR));
-      console.log("ZOHO.CREATOR.API defined:", typeof ZOHO.CREATOR.API !== "undefined");
-      console.log("ZOHO.CREATOR.init defined:", typeof ZOHO.CREATOR.init);
-    }
+    console.log("ZOHO.CREATOR:", typeof ZOHO.CREATOR);
+    console.log("ZOHO.embeddedApp:", typeof ZOHO.embeddedApp);
+    if (ZOHO.CREATOR) console.log("ZOHO.CREATOR keys:", Object.keys(ZOHO.CREATOR));
+    if (ZOHO.embeddedApp) console.log("ZOHO.embeddedApp keys:", Object.keys(ZOHO.embeddedApp));
   }
-  console.log("window.parent === window:", window.parent === window);
-  console.log("URL:", window.location.href);
-  console.log("======================================");
+  console.log("===================================");
 
-  attemptInit(0);
+  // Try all approaches in sequence
+  tryAllApproaches(0);
 });
 
-function attemptInit(attempt) {
-  var maxAttempts = 8;
-  var delay = 600;
-
-  setStatus("Connecting... (" + (attempt + 1) + "/" + maxAttempts + ")");
-
-  if (typeof ZOHO !== "undefined") {
-    // Check for CREATOR namespace
-    if (typeof ZOHO.CREATOR !== "undefined" && ZOHO.CREATOR !== null) {
-      if (typeof ZOHO.CREATOR.init === "function") {
-        setStatus("SDK found. Initializing...");
-        try {
-          ZOHO.CREATOR.init()
-            .then(function(data) {
-              sdkReady = true;
-              setStatus("Connected");
-              loadRules();
-            })
-            .catch(function(err) {
-              console.warn("Init promise rejected:", err);
-              setStatus("Connected (with warning)");
-              sdkReady = true;
-              loadRules();
-            });
-        } catch(e) {
-          console.warn("Init threw:", e);
-          setStatus("Connected (fallback)");
-          sdkReady = true;
-          loadRules();
+var approaches = [
+  {
+    name: "ZOHO.CREATOR.init()",
+    test: function() { return typeof ZOHO !== "undefined" && ZOHO.CREATOR && typeof ZOHO.CREATOR.init === "function"; },
+    init: function(cb) {
+      ZOHO.CREATOR.init().then(function(data) {
+        console.log("CREATOR.init success:", data);
+        creatorAPI = ZOHO.CREATOR.API;
+        cb(true);
+      }).catch(function(err) {
+        console.log("CREATOR.init rejected:", err);
+        // Sometimes init rejects but API still works
+        if (ZOHO.CREATOR.API) {
+          creatorAPI = ZOHO.CREATOR.API;
+          cb(true);
+        } else {
+          cb(false);
         }
-        return;
-      } else {
-        setStatus("ZOHO.CREATOR exists but init() not found. Keys: " + Object.keys(ZOHO.CREATOR).join(", "));
-      }
-    } else {
-      // ZOHO exists but no CREATOR — retry as it may still be loading
-      if (attempt < maxAttempts - 1) {
-        setTimeout(function() { attemptInit(attempt + 1); }, delay);
-        return;
-      }
-      setStatus("ZOHO loaded but CREATOR namespace missing. Keys: " + Object.keys(ZOHO).join(", "));
+      });
     }
-  } else {
-    // ZOHO not defined yet — retry
-    if (attempt < maxAttempts - 1) {
-      setTimeout(function() { attemptInit(attempt + 1); }, delay);
-      return;
+  },
+  {
+    name: "ZOHO.embeddedApp.init() then check CREATOR",
+    test: function() { return typeof ZOHO !== "undefined" && ZOHO.embeddedApp && typeof ZOHO.embeddedApp.init === "function"; },
+    init: function(cb) {
+      ZOHO.embeddedApp.on("PageLoad", function(data) {
+        console.log("embeddedApp PageLoad:", data);
+      });
+      ZOHO.embeddedApp.init().then(function(data) {
+        console.log("embeddedApp.init success:", data);
+        console.log("After embeddedApp init - ZOHO keys:", Object.keys(ZOHO));
+        console.log("After embeddedApp init - ZOHO.CREATOR:", typeof ZOHO.CREATOR);
+        if (ZOHO.CREATOR && ZOHO.CREATOR.API) {
+          creatorAPI = ZOHO.CREATOR.API;
+          cb(true);
+        } else {
+          console.log("embeddedApp initialized but CREATOR.API not available");
+          cb(false);
+        }
+      }).catch(function(err) {
+        console.log("embeddedApp.init rejected:", err);
+        cb(false);
+      });
     }
-    setStatus("SDK not detected. Ensure this widget is added via Creator's Widget element.");
+  },
+  {
+    name: "Direct ZOHO.CREATOR.API (no init)",
+    test: function() { return typeof ZOHO !== "undefined" && ZOHO.CREATOR && ZOHO.CREATOR.API; },
+    init: function(cb) {
+      creatorAPI = ZOHO.CREATOR.API;
+      cb(true);
+    }
+  }
+];
+
+function tryAllApproaches(index) {
+  if (index >= approaches.length) {
+    setStatus("All SDK methods failed. See console (F12) for debug info.");
+    showEmptyState();
+    return;
   }
 
-  showEmptyState();
+  var approach = approaches[index];
+  setStatus("Trying: " + approach.name + "...");
+
+  if (!approach.test()) {
+    console.log("Approach '" + approach.name + "' — prerequisite not met, skipping.");
+    tryAllApproaches(index + 1);
+    return;
+  }
+
+  // Set a timeout in case init hangs
+  var timedOut = false;
+  var timeout = setTimeout(function() {
+    timedOut = true;
+    console.log("Approach '" + approach.name + "' timed out after 5s");
+    tryAllApproaches(index + 1);
+  }, 5000);
+
+  approach.init(function(success) {
+    if (timedOut) return;
+    clearTimeout(timeout);
+    if (success && creatorAPI) {
+      sdkReady = true;
+      setStatus("Connected via " + approach.name);
+      loadRules();
+    } else {
+      tryAllApproaches(index + 1);
+    }
+  });
 }
 
 function populateFormDropdown() {
@@ -118,7 +157,7 @@ function populateFormDropdown() {
 /* ---- LOAD RULES ---- */
 function loadRules() {
   showLoading();
-  ZOHO.CREATOR.API.getAllRecords({
+  creatorAPI.getAllRecords({
     appName: APP_NAME,
     reportName: REPORT_NAME,
     page: 1,
@@ -131,7 +170,7 @@ function loadRules() {
     console.error("Load error:", err);
     allRules = [];
     renderRules();
-    showToast("Could not load rules. Check console for details.", "error");
+    showToast("Could not load rules. Check console.", "error");
   });
 }
 
@@ -182,7 +221,7 @@ function renderRules() {
 
 /* ---- ADD ---- */
 function addRule() {
-  if (!sdkReady) { showToast("SDK not ready. Please reload the page.", "error"); return; }
+  if (!sdkReady) { showToast("SDK not connected. See status above.", "error"); return; }
   var form = document.getElementById("reportForm").value;
   var clientId = document.getElementById("clientId").value.trim();
   var name = document.getElementById("recipientName").value.trim();
@@ -193,7 +232,7 @@ function addRule() {
   var btn = document.querySelector(".btn-add");
   btn.disabled = true; btn.textContent = "Adding...";
 
-  ZOHO.CREATOR.API.addRecord({
+  creatorAPI.addRecord({
     appName: APP_NAME, formName: FORM_NAME,
     data: { data: { Report_Form: form, Client_ID: clientId, Recipient_Name: name, Recipient_Email: email, Active: true } }
   }).then(function(r) {
@@ -206,7 +245,7 @@ function addRule() {
 /* ---- TOGGLE ---- */
 function toggleRule(id, newState) {
   if (!sdkReady) return;
-  ZOHO.CREATOR.API.updateRecord({
+  creatorAPI.updateRecord({
     appName: APP_NAME, reportName: REPORT_NAME, id: id,
     data: { data: { Active: newState } }
   }).then(function(r) {
@@ -218,7 +257,7 @@ function toggleRule(id, newState) {
 /* ---- DELETE ---- */
 function deleteRule(id) {
   if (!sdkReady || !confirm("Delete this rule? Cannot be undone.")) return;
-  ZOHO.CREATOR.API.deleteRecord({
+  creatorAPI.deleteRecord({
     appName: APP_NAME, reportName: REPORT_NAME, criteria: "ID == " + id
   }).then(function(r) {
     if (r.code === 3000) { showToast("Deleted.", "success"); loadRules(); }
