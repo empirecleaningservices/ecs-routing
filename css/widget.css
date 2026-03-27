@@ -1,0 +1,93 @@
+/* ========================================
+   ECS Email Routing Settings Widget
+   ======================================== */
+
+:root {
+  --ecs-navy:#20284D;--ecs-blue:#213B78;--ecs-blue-light:#2e4f99;
+  --ecs-green:#89bf4a;--ecs-green-dark:#6ea33a;--ecs-amber:#e8920a;--ecs-red:#dc3545;
+  --ecs-white:#ffffff;--ecs-bg:#f4f6f9;--ecs-card:#ffffff;
+  --ecs-text:#20284D;--ecs-text-mid:#4a5568;--ecs-text-light:#718096;
+  --ecs-border:rgba(32,40,77,0.08);--ecs-shadow:rgba(32,40,77,0.06);
+  --radius:12px;--radius-lg:16px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow-x:hidden}
+body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;background:var(--ecs-bg);color:var(--ecs-text);-webkit-font-smoothing:antialiased}
+
+.bg-texture{position:fixed;inset:0;background:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(33,59,120,0.04),transparent);pointer-events:none;z-index:0}
+
+.app-container{position:relative;z-index:1;max-width:800px;margin:0 auto;padding:40px 24px 32px;min-height:100vh;display:flex;flex-direction:column}
+
+/* HEADER */
+.app-header{text-align:center;margin-bottom:32px}
+.app-title{font-size:24px;font-weight:800;letter-spacing:-.5px;color:var(--ecs-navy);line-height:1.2}
+.title-accent{width:48px;height:3px;background:linear-gradient(90deg,var(--ecs-blue),var(--ecs-green));border-radius:2px;margin:12px auto}
+.app-subtitle{font-size:13px;font-weight:500;color:var(--ecs-text-light)}
+
+/* ADD FORM SECTION */
+.add-section{background:var(--ecs-card);border:1px solid var(--ecs-border);border-radius:var(--radius-lg);padding:24px;margin-bottom:28px;box-shadow:0 1px 3px var(--ecs-shadow)}
+.add-section h2{font-size:16px;font-weight:700;color:var(--ecs-navy);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.add-section h2 svg{color:var(--ecs-green)}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-group.full{grid-column:1/-1}
+.form-group label{font-size:12px;font-weight:600;color:var(--ecs-text-light);text-transform:uppercase;letter-spacing:.5px}
+.form-group select,.form-group input{padding:10px 14px;border:1px solid var(--ecs-border);border-radius:8px;font-family:inherit;font-size:14px;color:var(--ecs-text);background:var(--ecs-bg);transition:border-color .2s}
+.form-group select:focus,.form-group input:focus{outline:none;border-color:var(--ecs-green)}
+
+.btn-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:16px;padding:14px;background:linear-gradient(135deg,var(--ecs-green),var(--ecs-green-dark));color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-add:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(137,191,74,0.3)}
+.btn-add:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* RULES TABLE */
+.rules-section{background:var(--ecs-card);border:1px solid var(--ecs-border);border-radius:var(--radius-lg);overflow:hidden;box-shadow:0 1px 3px var(--ecs-shadow);margin-bottom:28px}
+.rules-header{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--ecs-border)}
+.rules-header h2{font-size:16px;font-weight:700;color:var(--ecs-navy);display:flex;align-items:center;gap:8px}
+.rules-count{font-size:12px;font-weight:600;color:var(--ecs-text-light);background:var(--ecs-bg);padding:3px 10px;border-radius:12px}
+
+.rules-table{width:100%;border-collapse:collapse;font-size:13px}
+.rules-table th{text-align:left;padding:10px 16px;background:rgba(33,59,120,0.03);color:var(--ecs-text-light);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--ecs-border)}
+.rules-table td{padding:12px 16px;border-bottom:1px solid var(--ecs-border);color:var(--ecs-text-mid);vertical-align:middle}
+.rules-table tr:last-child td{border-bottom:none}
+.rules-table tr:hover{background:rgba(137,191,74,0.02)}
+
+.form-badge{display:inline-block;font-size:11px;font-weight:600;padding:3px 10px;border-radius:6px;background:rgba(33,59,120,0.06);color:var(--ecs-blue)}
+
+.status-active{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ecs-green-dark)}
+.status-active::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--ecs-green)}
+.status-inactive{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ecs-text-light)}
+.status-inactive::before{content:'';width:7px;height:7px;border-radius:50%;background:#cbd5e1}
+
+.action-btns{display:flex;gap:6px}
+.btn-toggle,.btn-delete{padding:6px 12px;border:1px solid var(--ecs-border);border-radius:6px;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;background:var(--ecs-white)}
+.btn-toggle{color:var(--ecs-amber)}
+.btn-toggle:hover{background:rgba(232,146,10,0.06);border-color:rgba(232,146,10,0.3)}
+.btn-delete{color:var(--ecs-red)}
+.btn-delete:hover{background:rgba(220,53,69,0.06);border-color:rgba(220,53,69,0.3)}
+
+/* EMPTY STATE */
+.empty-state{text-align:center;padding:48px 24px;color:var(--ecs-text-light)}
+.empty-state svg{margin-bottom:12px;opacity:.4}
+.empty-state p{font-size:14px;font-weight:500}
+
+/* LOADING */
+.loading{text-align:center;padding:32px;color:var(--ecs-text-light);font-size:14px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--ecs-navy);color:#fff;padding:12px 24px;border-radius:10px;font-size:13px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,0.2);opacity:0;transition:all .3s ease;z-index:99;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.error{background:var(--ecs-red)}
+.toast.success{background:var(--ecs-green-dark)}
+
+/* FOOTER */
+.app-footer{margin-top:auto;text-align:center;padding-top:20px;border-top:1px solid var(--ecs-border)}
+.app-footer p{font-size:12px;color:var(--ecs-text-light);font-weight:500}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .form-grid{grid-template-columns:1fr}
+  .rules-table{font-size:12px}
+  .rules-table th,.rules-table td{padding:8px 12px}
+  .app-container{padding:28px 16px 24px}
+}

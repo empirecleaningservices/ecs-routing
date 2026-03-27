@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECS - Email Routing Settings</title>
+  <link rel="stylesheet" href="css/widget.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <!-- Creator-specific Widget SDK -->
+  <script src="https://js.zohostatic.com/creator/widgets/1.0/widgetsdk-min.js"></script>
+</head>
+<body>
+<div class="app-container">
+  <div class="bg-texture"></div>
+
+  <header class="app-header">
+    <h1 class="app-title">Email Routing Settings</h1>
+    <div class="title-accent"></div>
+    <p class="app-subtitle">Manage who receives report submission emails by form and client</p>
+    <p id="sdkStatus" style="font-size:11px;color:#94a3b8;margin-top:8px;font-family:'JetBrains Mono',monospace;"></p>
+  </header>
+
+  <div class="add-section">
+    <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Routing Rule</h2>
+    <div class="form-grid">
+      <div class="form-group"><label>Report Form</label><select id="reportForm"><option value="">Select a form...</option></select></div>
+      <div class="form-group"><label>Client ID</label><input type="text" id="clientId" placeholder="Enter Client ID" /></div>
+      <div class="form-group"><label>Recipient Name</label><input type="text" id="recipientName" placeholder="e.g. Jason Garrod" /></div>
+      <div class="form-group"><label>Recipient Email</label><input type="email" id="recipientEmail" placeholder="e.g. jason@lennar.com" /></div>
+    </div>
+    <button class="btn-add" onclick="addRule()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Add Routing Rule</button>
+  </div>
+
+  <div class="rules-section">
+    <div class="rules-header">
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> Active Routing Rules</h2>
+      <span class="rules-count" id="rulesCount">Loading...</span>
+    </div>
+    <div class="loading" id="loadingState">Loading routing rules...</div>
+    <div class="empty-state" id="emptyState" style="display:none"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg><p>No routing rules yet. Add one above to get started.</p></div>
+    <table class="rules-table" id="rulesTable" style="display:none"><thead><tr><th>Report Form</th><th>Client ID</th><th>Recipient</th><th>Email</th><th>Status</th><th>Actions</th></tr></thead><tbody id="rulesBody"></tbody></table>
+  </div>
+
+  <footer class="app-footer"><p>Empire Cleaning Services, LLC &mdash; Email Routing Settings</p></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/widget.js"></script>
+</body>
+</html>
